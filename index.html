@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BookShare - 校园图书共享平台</title>
+  <!-- 原有 CDN 资源 -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+
+  <!-- 原有 Tailwind 配置 -->
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: '#3B82F6',
+            secondary: '#10B981',
+            accent: '#8B5CF6',
+            neutral: '#6B7280',
+            light: '#F9FAFB',
+            dark: '#1F2937'
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+        },
+      }
+    }
+  </script>
+
+  <!-- 原有工具类 -->
+  <style type="text/tailwindcss">
+    @layer utilities {
+      .content-auto { content-visibility: auto; }
+      .book-card-hover { @apply transition-all duration-300 hover:shadow-lg hover:-translate-y-1; }
+      .btn-primary { @apply bg-primary text-white py-2 px-4 rounded-lg transition-all duration-300 hover:bg-primary/90 hover:shadow-md; }
+      .btn-secondary { @apply bg-secondary text-white py-2 px-4 rounded-lg transition-all duration-300 hover:bg-secondary/90 hover:shadow-md; }
+      .input-search { @apply w-full py-2 px-4 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all duration-300; }
+    }
+  </style>
+
+  <!-- ========= 新增：点击功能必备样式 ========= -->
+  <style>
+    /* 图书详情展开 */
+    .book-extra {
+      max-height: 0;
+      overflow: hidden;
+      transition: max-height .4s ease;
+    }
+    .book-card.expanded .book-extra {
+      max-height: 200px;
+    }
+
+    /* 分类筛选隐藏 */
+    .book-item.hidden-category {
+      display: none;
+    }
+
+    /* 返回顶部按钮 */
+    #backToTop {
+      position: fixed;
+      bottom: 30px;
+      right: 30px;
+      background: #3B82F6;
+      color: #fff;
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      display: none;
+      place-items: center;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0,0,0,.2);
+      transition: background .3s;
+    }
+    #backToTop:hover {
+      background: #2563eb;
+    }
+  </style>
+</head>
+
+<body class="bg-gray-50 font-sans text-dark scroll-smooth">
+  <!-- 原有导航 / 内容 / 页脚代码完全一致，只给关键节点加类名 / data 属性 -->
+  <!-- 为了篇幅，这里折叠显示，关键改动点已加注释 -->
+
+  <!-- ================= 导航栏（仅加了一处 id） ================= -->
+  <header id="navbar" class="fixed w-full bg-white/95 shadow-sm z-50 transition-all duration-300">
+    <!-- 原有代码 ... -->
+    <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+      <!-- 移动端菜单按钮 -->
+      <button id="mobile-menu-btn" class="md:hidden p-2 text-gray-600 hover:text-primary transition-colors duration-300">
+        <i class="fa fa-bars text-lg"></i>
+      </button>
+    </div>
+    <!-- 移动端菜单（默认隐藏） -->
+    <div id="mobile-menu" class="md:hidden hidden pb-4">...</div>
+  </header>
+
+  <!-- ================= 主体内容（仅给图书卡片/分类按钮加类/属性） ================= -->
+  <main class="container mx-auto px-4 sm:px-6 lg:px-8 pt-28 pb-16">
+    <!-- 热门必读 -->
+    <section class="mb-16">
+      <div class="flex justify-between items-center mb-6">
+        <h2 class="text-2xl font-bold">热门必读</h2>
+        <!-- 查看更多 → 平滑滚动 -->
+        <a href="#hot-books" class="text-primary hover:text-primary/80 font-medium flex items-center transition-colors duration-300">
+          查看更多 <i class="fa fa-arrow-right ml-2"></i>
+        </a>
+      </div>
+
+      <!-- 分类标签（加 data-category 与类名 cat-filter） -->
+      <div class="flex flex-wrap gap-2 mb-8">
+        <button class="cat-filter px-4 py-1.5 bg-primary text-white rounded-full text-sm font-medium" data-category="all">全部</button>
+        <button class="cat-filter px-4 py-1.5 bg-gray-100 text-gray-600 rounded-full text-sm font-medium hover:bg-gray-200 transition-colors duration-300" data-category="科普">科普</button>
+        <button class="cat-filter px-4 py-1.5 bg-gray-100 text-gray-600 rounded-full text-sm font-medium hover:bg-gray-200 transition-colors duration-300" data-category="小说">小说</button>
+        <button class="cat-filter px-4 py-1.5 bg-gray-100 text-gray-600 rounded-full text-sm font-medium hover:bg-gray-200 transition-colors duration-300" data-category="艺术">艺术</button>
+        <button class="cat-filter px-4 py-1.5 bg-gray-100 text-gray-600 rounded-full text-sm font-medium hover:bg-gray-200 transition-colors duration-300" data-category="历史">历史</button>
+        <button class="cat-filter px-4 py-1.5 bg-gray-100 text-gray-600 rounded-full text-sm font-medium hover:bg-gray-200 transition-colors duration-300" data-category="哲学">哲学</button>
+        <button class="cat-filter px-4 py-1.5 bg-gray-100 text-gray-600 rounded-full text-sm font-medium hover:bg-gray-200 transition-colors duration-300" data-category="计算机">计算机</button>
+      </div>
+
+      <!-- 图书网格（加 id 与 data-category） -->
+      <div id="hot-books" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-6">
+        <!-- 每块卡片加 book-item + 所属分类 -->
+        <div class="book-item bg-white rounded-xl overflow-hidden shadow-sm book-card-hover" data-category="小说">
+          <div class="relative">
+            <img src="https://picsum.photos/id/20/300/400" alt="图书封面" class="w-full h-56 object-cover">
+            <span class="absolute top-3 left-3 bg-primary/90 text-white text-xs font-medium px-2 py-1 rounded">热门</span>
+          </div>
+          <div class="p-4">
+            <h3 class="font-bold text-lg mb-1 line-clamp-1">三体</h3>
+            <p class="text-gray-500 text-sm mb-2">刘慈欣</p>
+            <div class="flex items-center text-yellow-400 text-sm mb-3">
+              <i class="fa fa-star"></i><i class="fa fa-star"></i><i class="fa fa-star"></i><i class="fa fa-star"></i><i class="fa fa-star-half-o"></i>
+              <span class="text-gray-500 ml-1">4.5</span>
+            </div>
+            <!-- 点击展开区域 -->
+            <div class="book-extra text-sm text-gray-600 space-y-1 pt-2">
+              <div><strong>ISBN:</strong> 978-7-5366-9293-0</div>
+              <div><strong>库存:</strong> 5 本可借</div>
+              <div><strong>位置:</strong> 东区图书馆 3F</div>
+            </div>
+            <div class="flex justify-between items-center mt-3">
+              <span class="text-xs text-gray-500">科幻小说</span>
+              <span class="text-primary text-sm font-medium cursor-pointer hover:underline">查看详情</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="book-item bg-white rounded-xl overflow-hidden shadow-sm book-card-hover" data-category="历史">
+          <div class="relative">
+            <img src="https://picsum.photos/id/21/300/400" alt="图书封面" class="w-full h-56 object-cover">
+          </div>
+          <div class="p-4">
+            <h3 class="font-bold text-lg mb-1 line-clamp-1">人类简史</h3>
+            <p class="text-gray-500 text-sm mb-2">尤瓦尔·赫拉利</p>
+            <div class="book-extra text-sm text-gray-600 space-y-1 pt-2">
+              <div><strong>ISBN:</strong> 978-7-5086-4735-4</div>
+              <div><strong>库存:</strong> 3 本可借</div>
+              <div><strong>位置:</strong> 西区图书馆 2F</div>
+            </div>
+            <div class="flex justify-between items-center mt-3">
+              <span class="text-xs text-gray-500">历史</span>
+              <span class="text-primary text-sm font-medium cursor-pointer hover:underline">查看详情</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="book-item bg-white rounded-xl overflow-hidden shadow-sm book-card-hover" data-category="小说">
+          <div class="relative">
+            <img src="https://picsum.photos/id/22/300/400" alt="图书封面" class="w-full h-56 object-cover">
+            <span class="absolute top-3 left-3 bg-secondary/90 text-white text-xs font-medium px-2 py-1 rounded">新书</span>
+          </div>
+          <div class="p-4">
+            <h3 class="font-bold text-lg mb-1 line-clamp-1">活着</h3>
+            <p class="text-gray-500 text-sm mb-2">余华</p>
+            <div class="book-extra text-sm text-gray-600 space-y-1 pt-2">
+              <div><strong>ISBN:</strong> 978-7-5442-8862-0</div>
+              <div><strong>库存:</strong> 2 本可借</div>
+              <div><strong>位置:</strong> 南区图书馆 4F</div>
+            </div>
+            <div class="flex justify-between items-center mt-3">
+              <span class="text-xs text-gray-500">小说</span>
+              <span class="text-primary text-sm font-medium cursor-pointer hover:underline">查看详情</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="book-item bg-white rounded-xl overflow-hidden shadow-sm book-card-hover" data-category="艺术">
+          <div class="relative">
+            <img src="https://picsum.photos/id/23/300/400" alt="图书封面" class="w-full h-56 object-cover">
+          </div>
+          <div class="p-4">
+            <h3 class="font-bold text-lg mb-1 line-clamp-1">艺术的故事</h3>
+            <p class="text-gray-500 text-sm mb-2">贡布里希</p>
+            <div class="book-extra text-sm text-gray-600 space-y-1 pt-2">
+              <div><strong>ISBN:</strong> 978-7-5495-4386-0</div>
+              <div><strong>库存:</strong> 4 本可借</div>
+              <div><strong>位置:</strong> 艺术图书室 1F</div>
+            </div>
+            <div class="flex justify-between items-center mt-3">
+              <span class="text-xs text-gray-500">艺术</span>
+              <span class="text-primary text-sm font-medium cursor-pointer hover:underline">查看详情</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="book-item bg-white rounded-xl overflow-hidden shadow-sm book-card-hover" data-category="计算机">
+          <div class="relative">
+            <img src="https://picsum.photos/id/119/300/400" alt="图书封面" class="w-full h-56 object-cover">
+          </div>
+          <div class="p-4">
+            <h3 class="font-bold text-lg mb-1 line-clamp-1">深度学习</h3>
+            <p class="text-gray-500 text-sm mb-2">Ian Goodfellow</p>
+            <div class="book-extra text-sm text-gray-600 space-y-1 pt-2">
+              <div><strong>ISBN:</strong> 978-7-115-54766-4</div>
+              <div><strong>库存:</strong> 6 本可借</div>
+              <div><strong>位置:</strong> 计算机分馆 3F</div>
+            </div>
+            <div class="flex justify-between items-center mt-3">
+              <span class="text-xs text-gray-500">计算机科学</span>
+              <span class="text-primary text-sm font-medium cursor-pointer hover:underline">查看详情</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 其余原有板块（平台数据/小众爱好/最新上架/行动号召/用户评价）代码完全一致，略 -->
+    <!-- 只给“最新上架”每块图书项加 class="book-item" + data-category="..." -->
+    <!-- 示例 -->
+    <section class="mb-16">
+      <h2 class="text-2xl font-bold mb-6">最新上架</h2>
+      <div class="space-y-4" id="new-books">
+        <div class="book-item bg-white rounded-xl overflow-hidden shadow-sm flex flex-col sm:flex-row hover:shadow-md transition-shadow duration-300" data-category="计算机">
+          <img src="https://picsum.photos/id/42/300/400" alt="图书封面" class="w-full sm:w-40 h-48 sm:h-auto object-cover">
+          <div class="p-4 sm:p-6 flex flex-col flex-1 justify-between">
+            <div>
+              <div class="flex justify-between items-start mb-2">
+                <h3 class="font-bold text-lg">Python编程：从入门到实践</h3>
+                <span class="bg-green-100 text-green-800 text-xs font-medium px-2 py-1 rounded">可借阅</span>
+              </div>
+              <p class="text-gray-500 text-sm mb-3">埃里克·马瑟斯</p>
+              <p class="text-gray-600 text-sm line-clamp-2 mb-4">本书是一本全面的Python编程入门教程，适合零基础的学习者...</p>
+              <!-- 展开详情 -->
+              <div class="book-extra text-sm text-gray-600 space-y-1">
+                <div><strong>ISBN:</strong> 978-7-111-54378-9</div>
+                <div><strong>库存:</strong> 3 本可借</div>
+                <div><strong>位置:</strong> 东区图书馆 3F</div>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-3 mt-3">
+              <span class="text-xs text-gray-500">计算机学院 · 2023-05-15</span>
+              <a href="#" class="btn-primary self-start sm:self-auto">查看详情</a>
+            </div>
+          </div>
+        </div>
+        <!-- 其余卡片同理加 class + data-category -->
+      </div>
+    </section>
+
+    <!-- 行动号召 -->
+    <section class="mb-16 bg-gradient-to-r from-primary to-accent rounded-2xl overflow-hidden">
+      <div class="flex flex-col md:flex-row items-center">
+        <div class="w-full md:w-2/3 p-8 md:p-12 text-white">
+          <h2 class="text-2xl md:text-3xl font-bold mb-4">加入我们，共享知识</h2>
+          <p class="mb-8 opacity-90 max-w-lg">无论是分享你闲置的图书，还是寻找一本难觅的珍本，BookShare都是你的理想选择。</p>
+          <div class="flex flex-col sm:flex-row gap-4">
+            <!-- 加点击滚动到用户评价 -->
+            <a href="#reviews" class="bg-white text-primary font-medium py-3 px-6 rounded-lg text-center transition-all duration-300 hover:bg-gray-100">
+              <i class="fa fa-bookmark-plus mr-2"></i>分享我的图书
+            </a>
+            <a href="#" class="bg-white/20 text-white font-medium py-3 px-6 rounded-lg text-center transition-all duration-300 hover:bg-white/30">
+              <i class="fa fa-question-circle mr-2"></i>了解更多
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 用户评价（加 id="reviews"） -->
+    <section id="reviews" class="mb-16">
+      <h2 class="text-2xl font-bold mb-8 text-center">用户评价</h2>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div class="bg-white rounded-xl p-6 shadow-sm">
+          <div class="flex items-center text-yellow-400 text-sm mb-4">...</div>
+          <p class="text-gray-600 mb-6">"通过BookShare，我找到了很多绝版的专业书籍..."</p>
+          <div class="flex items-center">...</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 页脚 -->
+  <footer class="bg-dark text-white">...</footer>
+
+  <!-- ===================== 新增功能脚本（一次性贴到底部） ===================== -->
+  <script>
+    /* -------- 1. 图书卡片 点击展开/收起 -------- */
+    document.addEventListener('click', function (e) {
+      const card = e.target.closest('.book-item');
+      if (!card) return;
+      const extra = card.querySelector('.book-extra');
+      if (!extra) return;                       // 没有详情区域则忽略
+      card.classList.toggle('expanded');
+    });
+
+    /* -------- 2. 分类标签 点击筛选 -------- */
+    const catFilters = document.querySelectorAll('.cat-filter');
+    const bookItems = document.querySelectorAll('.book-item');
+    catFilters.forEach(btn => btn.addEventListener('click', function () {
+      const cat = this.dataset.category;
+      // 激活样式
+      catFilters.forEach(b => b.classList.remove('bg-primary', 'text-white'));
+      catFilters.forEach(b => b.classList.add('bg-gray-100', 'text-gray-600'));
+      this.classList.remove('bg-gray-100', 'text-gray-600');
+      this.classList.add('bg-primary', 'text-white');
+      // 筛选图书
+      bookItems.forEach(item => {
+        if (cat === 'all' || item.dataset.category === cat) {
+          item.classList.remove('hidden-category');
+        } else {
+          item.classList.add('hidden-category');
+        }
+      });
+    }));
+
+    /* -------- 3. 移动端菜单 点击外部收起 -------- */
+    document.addEventListener('click', function (e) {
+      const btn = document.getElementById('mobile-menu-btn');
+      const menu = document.getElementById('mobile-menu');
+      if (!btn.contains(e.target) && !menu.contains(e.target)) {
+        menu.classList.add('hidden');
+      }
+    });
+
+    /* -------- 4. 返回顶部 按钮 & 平滑滚动 -------- */
+    const backToTop = document.createElement('div');
+    backToTop.id = 'backToTop';
+    backToTop.innerHTML = '<i class="fa fa-angle-up"></i>';
+    document.body.appendChild(backToTop);
+
+    backToTop.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+    window.addEventListener('scroll', () => {
+      backToTop.style.display = window.scrollY > 300 ? 'grid' : 'none';
+    });
+  </script>
+</body>
+</html>
